@@ -1,0 +1,450 @@
+# Wygenerowane przez make_dashboard.py.
+# Encje: device, urządzenie „Monitor sieci”, np. sensor.monitor_sieci_brama_lan_ping
+title: Sieć
+views:
+  - title: na żywo
+    path: siec
+    icon: "mdi:lan"
+    type: sections
+    max_columns: 4
+    dense_section_placement: true
+    sections:
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: 🌐 MONITOR SIECI
+            heading_style: title
+            badges:
+              - type: entity
+                entity: sensor.monitor_sieci_aktywne_lacze
+                state_content:
+                  - name
+                  - state
+                name: łącze
+                icon: "mdi:lan-connect"
+                color: blue
+              - type: entity
+                entity: binary_sensor.monitor_sieci_wszystko_ok
+                state_content:
+                  - state
+                name: stan
+                icon: "mdi:check-network"
+                color: green
+              - type: entity
+                entity: binary_sensor.siec_failover_aktywny
+                state_content:
+                  - name
+                name: FAILOVER na LTE
+                icon: "mdi:swap-horizontal"
+                color: red
+                visibility:
+                  - condition: state
+                    entity: binary_sensor.siec_failover_aktywny
+                    state: "on"
+              - type: entity
+                entity: sensor.monitor_sieci_pogorszenie
+                state_content:
+                  - state
+                icon: "mdi:alert-circle-outline"
+                color: amber
+                visibility:
+                  - condition: state
+                    entity: sensor.monitor_sieci_pogorszenie
+                    state_not: brak
+              - type: entity
+                entity: sensor.monitor_sieci_ostatnia_aktualizacja
+                state_content:
+                  - state
+                icon: "mdi:refresh"
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: brama LAN  ·  192.168.1.1
+            heading_style: subtitle
+            badges:
+              - type: entity
+                entity: binary_sensor.monitor_sieci_brama_lan_dostepny
+                state_content:
+                  - state
+          - type: markdown
+            grid_options:
+              columns: full
+            content: |
+              {% set s = states['sensor.monitor_sieci_brama_lan_stan'] %}{% set p = states['sensor.monitor_sieci_brama_lan_ping'] %}
+              {% set a = s.attributes if s is not none else {} %}{% set pa = p.attributes if p is not none else {} %}
+              {% set kolor = {'green': '#3fb950', 'amber': '#d29922', 'red': '#f85149', 'grey': '#8b949e'}.get(a.kolor | default('grey'), '#8b949e') %}
+              {% set strata = pa.strata if pa.strata is defined and pa.strata is not none else 0 %}
+              {% set skolor = '#f85149' if strata >= 100 else '#d29922' if strata > 0 else '#3fb950' %}
+              ### <font color="{{ kolor }}">{{ a.symbol | default('○') }}</font> <font color="{{ kolor }}">{{ s.state if s is not none else 'brak encji' }}</font>
+              strata=<font color="{{ skolor }}">**{{ '%.1f' | format(strata) }}%**</font> <sup>(śr. {{ '%.1f' | format(pa.strata_sr | default(0)) }}%)</sup>
+              {% if pa.ping is defined and pa.ping is not none %} &nbsp; cur=**{{ pa.ping }} ms** &nbsp; jitter={{ pa.jitter }} ms &nbsp; <sup>min {{ pa.min }} · max {{ pa.max }}</sup>
+              {% else %} &nbsp; <font color="#8b949e">brak odpowiedzi{% if a.uwaga %} — {{ a.uwaga }}{% endif %}</font>{% endif %}
+          - type: tile
+            entity: binary_sensor.mikrotik_router_port_bridge_connection
+            name: bridge (LAN)
+            icon: "mdi:lan"
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.mikrotik_router_core_cpu_load
+            name: CPU
+            icon: "mdi:speedometer"
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.mikrotik_router_core_memory_usage
+            name: RAM
+            icon: "mdi:memory"
+            grid_options:
+              columns: 6
+          - type: tile
+            entity: sensor.mikrotik_router_core_cpu_temperature
+            name: temp. CPU
+            icon: "mdi:thermometer"
+            grid_options:
+              columns: 6
+          - type: sensor
+            entity: sensor.monitor_sieci_brama_lan_ping
+            name: ping
+            graph: line
+            hours_to_show: 1
+            detail: 2
+            grid_options:
+              columns: 12
+          - type: glance
+            columns: 2
+            show_icon: false
+            state_color: false
+            grid_options:
+              columns: 12
+            entities:
+              - entity: sensor.monitor_sieci_brama_lan_ping
+                name: ping
+              - entity: sensor.monitor_sieci_brama_lan_jitter
+                name: jitter
+              - entity: sensor.monitor_sieci_brama_lan_strata
+                name: strata
+              - entity: sensor.monitor_sieci_brama_lan_strata_srednia
+                name: strata śr.
+          - type: markdown
+            grid_options:
+              columns: full
+            content: |
+              | | śr. ms | szczyt ms | strata |
+              |:--|--:|--:|--:|
+              | ostatnie 10 min | {{ states('sensor.monitor_sieci_brama_lan_srednia_10_min') if states('sensor.monitor_sieci_brama_lan_srednia_10_min') not in ['unknown','unavailable'] else '--' }} | {{ states('sensor.monitor_sieci_brama_lan_szczyt_10_min') if states('sensor.monitor_sieci_brama_lan_szczyt_10_min') not in ['unknown','unavailable'] else '--' }} | {% set v = states('sensor.monitor_sieci_brama_lan_strata_10_min') %}{% if v in ['unknown','unavailable'] %}--{% else %}<font color="{{ '#f85149' if v | float >= 20 else '#d29922' if v | float > 0 else '#3fb950' }}">{{ v }}%</font>{% endif %} |
+              | ostatnia godzina | {{ states('sensor.monitor_sieci_brama_lan_srednia_1_h') if states('sensor.monitor_sieci_brama_lan_srednia_1_h') not in ['unknown','unavailable'] else '--' }} | {{ states('sensor.monitor_sieci_brama_lan_szczyt_1_h') if states('sensor.monitor_sieci_brama_lan_szczyt_1_h') not in ['unknown','unavailable'] else '--' }} | {% set v = states('sensor.monitor_sieci_brama_lan_strata_1_h') %}{% if v in ['unknown','unavailable'] %}--{% else %}<font color="{{ '#f85149' if v | float >= 20 else '#d29922' if v | float > 0 else '#3fb950' }}">{{ v }}%</font>{% endif %} |
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: internet  ·  1.1.1.1
+            heading_style: subtitle
+            badges:
+              - type: entity
+                entity: binary_sensor.monitor_sieci_internet_dostepny
+                state_content:
+                  - state
+          - type: markdown
+            grid_options:
+              columns: full
+            content: |
+              {% set s = states['sensor.monitor_sieci_internet_stan'] %}{% set p = states['sensor.monitor_sieci_internet_ping'] %}
+              {% set a = s.attributes if s is not none else {} %}{% set pa = p.attributes if p is not none else {} %}
+              {% set kolor = {'green': '#3fb950', 'amber': '#d29922', 'red': '#f85149', 'grey': '#8b949e'}.get(a.kolor | default('grey'), '#8b949e') %}
+              {% set strata = pa.strata if pa.strata is defined and pa.strata is not none else 0 %}
+              {% set skolor = '#f85149' if strata >= 100 else '#d29922' if strata > 0 else '#3fb950' %}
+              ### <font color="{{ kolor }}">{{ a.symbol | default('○') }}</font> <font color="{{ kolor }}">{{ s.state if s is not none else 'brak encji' }}</font>
+              strata=<font color="{{ skolor }}">**{{ '%.1f' | format(strata) }}%**</font> <sup>(śr. {{ '%.1f' | format(pa.strata_sr | default(0)) }}%)</sup>
+              {% if pa.ping is defined and pa.ping is not none %} &nbsp; cur=**{{ pa.ping }} ms** &nbsp; jitter={{ pa.jitter }} ms &nbsp; <sup>min {{ pa.min }} · max {{ pa.max }}</sup>
+              {% else %} &nbsp; <font color="#8b949e">brak odpowiedzi{% if a.uwaga %} — {{ a.uwaga }}{% endif %}</font>{% endif %}
+          - type: sensor
+            entity: sensor.monitor_sieci_internet_ping
+            name: ping
+            graph: line
+            hours_to_show: 1
+            detail: 2
+            grid_options:
+              columns: 12
+          - type: glance
+            columns: 2
+            show_icon: false
+            state_color: false
+            grid_options:
+              columns: 12
+            entities:
+              - entity: sensor.monitor_sieci_internet_ping
+                name: ping
+              - entity: sensor.monitor_sieci_internet_jitter
+                name: jitter
+              - entity: sensor.monitor_sieci_internet_strata
+                name: strata
+              - entity: sensor.monitor_sieci_internet_strata_srednia
+                name: strata śr.
+          - type: markdown
+            grid_options:
+              columns: full
+            content: |
+              | | śr. ms | szczyt ms | strata |
+              |:--|--:|--:|--:|
+              | ostatnie 10 min | {{ states('sensor.monitor_sieci_internet_srednia_10_min') if states('sensor.monitor_sieci_internet_srednia_10_min') not in ['unknown','unavailable'] else '--' }} | {{ states('sensor.monitor_sieci_internet_szczyt_10_min') if states('sensor.monitor_sieci_internet_szczyt_10_min') not in ['unknown','unavailable'] else '--' }} | {% set v = states('sensor.monitor_sieci_internet_strata_10_min') %}{% if v in ['unknown','unavailable'] %}--{% else %}<font color="{{ '#f85149' if v | float >= 20 else '#d29922' if v | float > 0 else '#3fb950' }}">{{ v }}%</font>{% endif %} |
+              | ostatnia godzina | {{ states('sensor.monitor_sieci_internet_srednia_1_h') if states('sensor.monitor_sieci_internet_srednia_1_h') not in ['unknown','unavailable'] else '--' }} | {{ states('sensor.monitor_sieci_internet_szczyt_1_h') if states('sensor.monitor_sieci_internet_szczyt_1_h') not in ['unknown','unavailable'] else '--' }} | {% set v = states('sensor.monitor_sieci_internet_strata_1_h') %}{% if v in ['unknown','unavailable'] %}--{% else %}<font color="{{ '#f85149' if v | float >= 20 else '#d29922' if v | float > 0 else '#3fb950' }}">{{ v }}%</font>{% endif %} |
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: sciezka FIBER  ·  8.8.8.8
+            heading_style: subtitle
+            badges:
+              - type: entity
+                entity: binary_sensor.monitor_sieci_sciezka_fiber_dostepny
+                state_content:
+                  - state
+          - type: markdown
+            grid_options:
+              columns: full
+            content: |
+              {% set s = states['sensor.monitor_sieci_sciezka_fiber_stan'] %}{% set p = states['sensor.monitor_sieci_sciezka_fiber_ping'] %}
+              {% set a = s.attributes if s is not none else {} %}{% set pa = p.attributes if p is not none else {} %}
+              {% set kolor = {'green': '#3fb950', 'amber': '#d29922', 'red': '#f85149', 'grey': '#8b949e'}.get(a.kolor | default('grey'), '#8b949e') %}
+              {% set strata = pa.strata if pa.strata is defined and pa.strata is not none else 0 %}
+              {% set skolor = '#f85149' if strata >= 100 else '#d29922' if strata > 0 else '#3fb950' %}
+              ### <font color="{{ kolor }}">{{ a.symbol | default('○') }}</font> <font color="{{ kolor }}">{{ s.state if s is not none else 'brak encji' }}</font>
+              strata=<font color="{{ skolor }}">**{{ '%.1f' | format(strata) }}%**</font> <sup>(śr. {{ '%.1f' | format(pa.strata_sr | default(0)) }}%)</sup>
+              {% if pa.ping is defined and pa.ping is not none %} &nbsp; cur=**{{ pa.ping }} ms** &nbsp; jitter={{ pa.jitter }} ms &nbsp; <sup>min {{ pa.min }} · max {{ pa.max }}</sup>
+              {% else %} &nbsp; <font color="#8b949e">brak odpowiedzi{% if a.uwaga %} — {{ a.uwaga }}{% endif %}</font>{% endif %}
+          - type: tile
+            entity: binary_sensor.mikrotik_router_port_sfp_sfpplus1_connection
+            name: port sfp-sfpplus1 (link)
+            icon: "mdi:ethernet"
+            grid_options:
+              columns: 8
+          - type: tile
+            entity: binary_sensor.mikrotik_router_netwatch_wan1_monitor_fiber_netwatch
+            name: Netwatch WAN1 (router)
+            icon: "mdi:radar"
+            grid_options:
+              columns: 8
+          - type: tile
+            entity: sensor.mikrotik_router_port_sfp_sfpplus1_ip_address
+            name: IP na WAN1
+            icon: "mdi:ip"
+            grid_options:
+              columns: 8
+          - type: tile
+            entity: sensor.siec_werdykt_swiatlowod
+            name: werdykt (LAN + router)
+            icon: "mdi:gavel"
+            grid_options:
+              columns: full
+          - type: sensor
+            entity: sensor.monitor_sieci_sciezka_fiber_ping
+            name: ping
+            graph: line
+            hours_to_show: 1
+            detail: 2
+            grid_options:
+              columns: 12
+          - type: glance
+            columns: 2
+            show_icon: false
+            state_color: false
+            grid_options:
+              columns: 12
+            entities:
+              - entity: sensor.monitor_sieci_sciezka_fiber_ping
+                name: ping
+              - entity: sensor.monitor_sieci_sciezka_fiber_jitter
+                name: jitter
+              - entity: sensor.monitor_sieci_sciezka_fiber_strata
+                name: strata
+              - entity: sensor.monitor_sieci_sciezka_fiber_strata_srednia
+                name: strata śr.
+          - type: markdown
+            grid_options:
+              columns: full
+            content: |
+              | | śr. ms | szczyt ms | strata |
+              |:--|--:|--:|--:|
+              | ostatnie 10 min | {{ states('sensor.monitor_sieci_sciezka_fiber_srednia_10_min') if states('sensor.monitor_sieci_sciezka_fiber_srednia_10_min') not in ['unknown','unavailable'] else '--' }} | {{ states('sensor.monitor_sieci_sciezka_fiber_szczyt_10_min') if states('sensor.monitor_sieci_sciezka_fiber_szczyt_10_min') not in ['unknown','unavailable'] else '--' }} | {% set v = states('sensor.monitor_sieci_sciezka_fiber_strata_10_min') %}{% if v in ['unknown','unavailable'] %}--{% else %}<font color="{{ '#f85149' if v | float >= 20 else '#d29922' if v | float > 0 else '#3fb950' }}">{{ v }}%</font>{% endif %} |
+              | ostatnia godzina | {{ states('sensor.monitor_sieci_sciezka_fiber_srednia_1_h') if states('sensor.monitor_sieci_sciezka_fiber_srednia_1_h') not in ['unknown','unavailable'] else '--' }} | {{ states('sensor.monitor_sieci_sciezka_fiber_szczyt_1_h') if states('sensor.monitor_sieci_sciezka_fiber_szczyt_1_h') not in ['unknown','unavailable'] else '--' }} | {% set v = states('sensor.monitor_sieci_sciezka_fiber_strata_1_h') %}{% if v in ['unknown','unavailable'] %}--{% else %}<font color="{{ '#f85149' if v | float >= 20 else '#d29922' if v | float > 0 else '#3fb950' }}">{{ v }}%</font>{% endif %} |
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: sciezka LTE  ·  8.8.4.4
+            heading_style: subtitle
+            badges:
+              - type: entity
+                entity: binary_sensor.monitor_sieci_sciezka_lte_dostepny
+                state_content:
+                  - state
+          - type: markdown
+            grid_options:
+              columns: full
+            content: |
+              {% set s = states['sensor.monitor_sieci_sciezka_lte_stan'] %}{% set p = states['sensor.monitor_sieci_sciezka_lte_ping'] %}
+              {% set a = s.attributes if s is not none else {} %}{% set pa = p.attributes if p is not none else {} %}
+              {% set kolor = {'green': '#3fb950', 'amber': '#d29922', 'red': '#f85149', 'grey': '#8b949e'}.get(a.kolor | default('grey'), '#8b949e') %}
+              {% set strata = pa.strata if pa.strata is defined and pa.strata is not none else 0 %}
+              {% set skolor = '#f85149' if strata >= 100 else '#d29922' if strata > 0 else '#3fb950' %}
+              ### <font color="{{ kolor }}">{{ a.symbol | default('○') }}</font> <font color="{{ kolor }}">{{ s.state if s is not none else 'brak encji' }}</font>
+              strata=<font color="{{ skolor }}">**{{ '%.1f' | format(strata) }}%**</font> <sup>(śr. {{ '%.1f' | format(pa.strata_sr | default(0)) }}%)</sup>
+              {% if pa.ping is defined and pa.ping is not none %} &nbsp; cur=**{{ pa.ping }} ms** &nbsp; jitter={{ pa.jitter }} ms &nbsp; <sup>min {{ pa.min }} · max {{ pa.max }}</sup>
+              {% else %} &nbsp; <font color="#8b949e">brak odpowiedzi{% if a.uwaga %} — {{ a.uwaga }}{% endif %}</font>{% endif %}
+          - type: tile
+            entity: binary_sensor.mikrotik_router_port_ether8_connection
+            name: port ether8 (link do modemu LTE)
+            icon: "mdi:ethernet"
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: sensor.mikrotik_router_port_ether8_ip_address
+            name: IP na WAN2
+            icon: "mdi:ip"
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: sensor.siec_werdykt_lte
+            name: werdykt (LAN + router)
+            icon: "mdi:gavel"
+            grid_options:
+              columns: full
+          - type: sensor
+            entity: sensor.monitor_sieci_sciezka_lte_ping
+            name: ping
+            graph: line
+            hours_to_show: 1
+            detail: 2
+            grid_options:
+              columns: 12
+          - type: glance
+            columns: 2
+            show_icon: false
+            state_color: false
+            grid_options:
+              columns: 12
+            entities:
+              - entity: sensor.monitor_sieci_sciezka_lte_ping
+                name: ping
+              - entity: sensor.monitor_sieci_sciezka_lte_jitter
+                name: jitter
+              - entity: sensor.monitor_sieci_sciezka_lte_strata
+                name: strata
+              - entity: sensor.monitor_sieci_sciezka_lte_strata_srednia
+                name: strata śr.
+          - type: markdown
+            grid_options:
+              columns: full
+            content: |
+              | | śr. ms | szczyt ms | strata |
+              |:--|--:|--:|--:|
+              | ostatnie 10 min | {{ states('sensor.monitor_sieci_sciezka_lte_srednia_10_min') if states('sensor.monitor_sieci_sciezka_lte_srednia_10_min') not in ['unknown','unavailable'] else '--' }} | {{ states('sensor.monitor_sieci_sciezka_lte_szczyt_10_min') if states('sensor.monitor_sieci_sciezka_lte_szczyt_10_min') not in ['unknown','unavailable'] else '--' }} | {% set v = states('sensor.monitor_sieci_sciezka_lte_strata_10_min') %}{% if v in ['unknown','unavailable'] %}--{% else %}<font color="{{ '#f85149' if v | float >= 20 else '#d29922' if v | float > 0 else '#3fb950' }}">{{ v }}%</font>{% endif %} |
+              | ostatnia godzina | {{ states('sensor.monitor_sieci_sciezka_lte_srednia_1_h') if states('sensor.monitor_sieci_sciezka_lte_srednia_1_h') not in ['unknown','unavailable'] else '--' }} | {{ states('sensor.monitor_sieci_sciezka_lte_szczyt_1_h') if states('sensor.monitor_sieci_sciezka_lte_szczyt_1_h') not in ['unknown','unavailable'] else '--' }} | {% set v = states('sensor.monitor_sieci_sciezka_lte_strata_1_h') %}{% if v in ['unknown','unavailable'] %}--{% else %}<font color="{{ '#f85149' if v | float >= 20 else '#d29922' if v | float > 0 else '#3fb950' }}">{{ v }}%</font>{% endif %} |
+      - type: grid
+        column_span: 4
+        cards:
+          - type: heading
+            heading: ── diagnoza trasy
+            heading_style: subtitle
+            badges:
+              - type: entity
+                entity: sensor.monitor_sieci_ostatnia_diagnoza
+                state_content:
+                  - state
+                icon: "mdi:map-marker-path"
+          - type: markdown
+            grid_options:
+              columns: full
+            content: |
+              {% set d = states['sensor.monitor_sieci_ostatnia_diagnoza'] %}{% set a = d.attributes if d is not none else {} %}
+              {% if a.tekst is defined and a.tekst %}
+              **{{ a.powod }}**
+              ```
+              {{ a.tekst }}
+              ```
+              {% else %}
+              <font color="#8b949e">Brak diagnozy — odpala się sama przy pogorszeniu (strata albo skok czasu odpowiedzi ponad medianę).</font>
+              {% endif %}
+          - type: markdown
+            grid_options:
+              columns: full
+            content: "<font color=\"#8b949e\">● dobrze &nbsp; ◐ pogorszenie &nbsp; ○ awaria &nbsp;·&nbsp; 100% straty na ścieżce FIBER przy 0% na internecie = poprawny failover, nie awaria.</font>"
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Router · MikroTik
+            heading_style: subtitle
+            badges:
+              - type: entity
+                entity: sensor.mikrotik_router_core_uptime
+                state_content:
+                  - state
+                name: uptime
+                icon: "mdi:clock-outline"
+          - type: glance
+            columns: 3
+            state_color: false
+            grid_options:
+              columns: full
+            entities:
+              - entity: sensor.mikrotik_router_core_dhcp_leases
+                name: DHCP leases
+              - entity: sensor.mikrotik_router_core_wired_clients
+                name: po kablu
+              - entity: sensor.mikrotik_router_core_wireless_clients
+                name: WiFi
+          - type: history-graph
+            title: CPU / RAM (24 h)
+            hours_to_show: 24
+            entities:
+              - entity: sensor.mikrotik_router_core_cpu_load
+                name: "CPU %"
+              - entity: sensor.mikrotik_router_core_memory_usage
+                name: "RAM %"
+            grid_options:
+              columns: full
+              rows: 5
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Test failoveru (ostrożnie)
+            heading_style: subtitle
+          - type: tile
+            entity: switch.mikrotik_router_port_sfp_sfpplus1_port
+            name: port światłowodu sfp-sfpplus1
+            icon: "mdi:power-plug"
+            color: amber
+            tap_action:
+              action: toggle
+              confirmation:
+                text: "Przełączyć port? Wyłączenie sfp-sfpplus1 = symulacja awarii światłowodu, ruch powinien przejść na LTE. Pamiętaj włączyć z powrotem."
+            icon_tap_action:
+              action: toggle
+              confirmation:
+                text: "Przełączyć port? Wyłączenie sfp-sfpplus1 = symulacja awarii światłowodu, ruch powinien przejść na LTE. Pamiętaj włączyć z powrotem."
+            grid_options:
+              columns: 12
+          - type: tile
+            entity: switch.mikrotik_router_port_ether8_port
+            name: port LTE ether8
+            icon: "mdi:power-plug"
+            color: amber
+            tap_action:
+              action: toggle
+              confirmation:
+                text: "Przełączyć port? Wyłączenie sfp-sfpplus1 = symulacja awarii światłowodu, ruch powinien przejść na LTE. Pamiętaj włączyć z powrotem."
+            icon_tap_action:
+              action: toggle
+              confirmation:
+                text: "Przełączyć port? Wyłączenie sfp-sfpplus1 = symulacja awarii światłowodu, ruch powinien przejść na LTE. Pamiętaj włączyć z powrotem."
+            grid_options:
+              columns: 12
+          - type: markdown
+            grid_options:
+              columns: full
+            content: "<font color=\"#8b949e\">Obserwuj: <b>Aktywne łącze</b> powinno przejść na LTE w ciągu kilkunastu sekund, ścieżka FIBER → PADŁO, internet bez zmian. Po włączeniu portu trasa ma wrócić na SWIATLOWOD -- jeśli nie wraca, to ten nieprzetestowany scenariusz z README (recursive routing).</font>"

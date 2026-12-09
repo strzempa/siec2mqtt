@@ -1,0 +1,126 @@
+# Pakiet HA: /config/packages/siec.yaml (wymaga w configuration.yaml:
+#   homeassistant:
+#     packages: !include_dir_named packages
+# ). Wygenerowane przez make_dashboard.py. notify.notify -> zmień na swoje notify.mobile_app_*.
+template:
+  - sensor:
+      - name: "Sieć: werdykt światłowód"
+        unique_id: siec_werdykt_fiber
+        icon: "mdi:fiber-manual-record"
+        state: |
+          {% set ping = is_state('binary_sensor.monitor_sieci_sciezka_fiber_dostepny', 'on') %}
+          {% set link = states('binary_sensor.mikrotik_router_port_sfp_sfpplus1_connection') %}
+          {% set nw = states('binary_sensor.mikrotik_router_netwatch_wan1_monitor_fiber_netwatch') %}
+          {% set trasa = states('sensor.monitor_sieci_aktywne_lacze') %}
+          {% if link == 'off' %}brak linku na sfp -- włókno / ONT / zasilanie modemu
+          {% elif link == 'on' and nw == 'off' and not ping %}link jest, dostawca nie odpowiada -- awaria u operatora
+          {% elif link == 'on' and nw == 'on' and not ping %}router widzi WAN1, LAN nie -- sprawdź trasę sondującą 8.8.8.8
+          {% elif ping and trasa == 'LTE' %}światłowód sprawny, ale ruch nadal przez LTE -- trasa nie wróciła (recursive routing)
+          {% elif ping %}OK
+          {% else %}nieznany ({{ link }}/{{ nw }}/{{ trasa }})
+          {% endif %}
+      - name: "Sieć: werdykt LTE"
+        unique_id: siec_werdykt_lte
+        icon: "mdi:signal-cellular-3"
+        state: |
+          {% set ping = is_state('binary_sensor.monitor_sieci_sciezka_lte_dostepny', 'on') %}
+          {% set link = states('binary_sensor.mikrotik_router_port_ether8_connection') %}
+          {% if link == 'off' %}brak linku na ether8 -- kabel do modemu LTE / zasilanie modemu
+          {% elif not ping %}link jest, LTE nie odpowiada -- modem bez zasięgu lub bez sesji
+          {% else %}OK{% endif %}
+    binary_sensor:
+      - name: "Sieć: failover aktywny"
+        unique_id: siec_failover_aktywny
+        device_class: problem
+        state: "{{ is_state('sensor.monitor_sieci_aktywne_lacze', 'LTE') }}"
+automation:
+  - alias: "Sieć: failover -- zmiana aktywnego łącza"
+    id: siec_failover_zmiana
+    mode: queued
+    triggers:
+      - trigger: state
+        entity_id: sensor.monitor_sieci_aktywne_lacze
+        to: null
+        for: "00:00:30"
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.from_state is not none and trigger.from_state.state not in ['unknown','unavailable'] and trigger.to_state.state not in ['unknown','unavailable'] }}"
+    actions:
+      - action: notify.notify
+        data:
+          title: Failover WAN
+          message: "Ruch idzie teraz przez {{ trigger.to_state.state }} (było {{ trigger.from_state.state }}). Światłowód: {{ states('sensor.siec_werdykt_swiatlowod') }}. LTE: {{ states('sensor.siec_werdykt_lte') }}."
+  - alias: "Sieć: światłowód leży od 10 minut"
+    id: siec_fiber_lezy
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.monitor_sieci_sciezka_fiber_dostepny
+        to: "off"
+        for: "00:10:00"
+    actions:
+      - action: notify.notify
+        data:
+          title: Światłowód nie odpowiada
+          message: "Od 10 min brak odpowiedzi przez WAN1. Werdykt: {{ states('sensor.siec_werdykt_swiatlowod') }}. Internet: {{ 'działa (' ~ states('sensor.monitor_sieci_aktywne_lacze') ~ ')' if is_state('binary_sensor.monitor_sieci_internet_dostepny', 'on') else 'NIE DZIAŁA' }}."
+  - alias: "Sieć: światłowód wrócił"
+    id: siec_fiber_wrocil
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.monitor_sieci_sciezka_fiber_dostepny
+        from: "off"
+        to: "on"
+        for: "00:02:00"
+    actions:
+      - action: notify.notify
+        data:
+          title: Światłowód wrócił
+          message: "WAN1 odpowiada. Aktywne łącze: {{ states('sensor.monitor_sieci_aktywne_lacze') }}{{ ' -- trasa NIE wróciła na światłowód!' if is_state('sensor.monitor_sieci_aktywne_lacze', 'LTE') else '' }}."
+  - alias: "Sieć: brak internetu na obu łączach"
+    id: siec_brak_internetu
+    triggers:
+      - trigger: state
+        entity_id: binary_sensor.monitor_sieci_internet_dostepny
+        to: "off"
+        for: "00:02:00"
+    conditions:
+      - condition: state
+        entity_id: binary_sensor.monitor_sieci_brama_lan_dostepny
+        state: "on"
+    actions:
+      - action: notify.notify
+        data:
+          title: Brak internetu
+          message: "Router odpowiada, internet nie -- na obu łączach. Światłowód: {{ states('sensor.siec_werdykt_swiatlowod') }}. LTE: {{ states('sensor.siec_werdykt_lte') }}."
+  - alias: "Sieć: pogorszenie z diagnozą trasy"
+    id: siec_pogorszenie
+    mode: single
+    triggers:
+      - trigger: state
+        entity_id: sensor.monitor_sieci_ostatnia_diagnoza
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.state not in ['unknown','unavailable',''] }}"
+      - condition: state
+        entity_id: binary_sensor.monitor_sieci_internet_dostepny
+        state: "on"
+    actions:
+      - action: notify.notify
+        data:
+          title: "Sieć: pogorszenie -- {{ state_attr('sensor.monitor_sieci_ostatnia_diagnoza', 'powod') }}"
+          message: "{{ state_attr('sensor.monitor_sieci_ostatnia_diagnoza', 'tekst') }}"
+  - alias: "Sieć: router przeciążony"
+    id: siec_router_cpu
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.mikrotik_router_core_cpu_load
+        above: 85
+        for: "00:05:00"
+      - trigger: numeric_state
+        entity_id: sensor.mikrotik_router_core_memory_usage
+        above: 90
+        for: "00:05:00"
+    actions:
+      - action: notify.notify
+        data:
+          title: Router przeciążony
+          message: "CPU {{ states('sensor.mikrotik_router_core_cpu_load') }} %, RAM {{ states('sensor.mikrotik_router_core_memory_usage') }} %, temp {{ states('sensor.mikrotik_router_core_cpu_temperature') }} °C. Ping bramy: {{ states('sensor.monitor_sieci_brama_lan_ping') }} ms."

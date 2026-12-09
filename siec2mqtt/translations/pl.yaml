@@ -1,0 +1,15 @@
+configuration:
+  interval: {name: Ping co (s), description: Jak często pingowane są wszystkie cele.}
+  windows_every: {name: Podsumowanie okien co (s), description: Jak często publikowane są statystyki 10 min / 1 h.}
+  route_every: {name: Sprawdzanie aktywnego łącza co (s), description: Krótki traceroute pokazujący, którym WAN-em idzie ruch. 0 wyłącza.}
+  auto_diagnosis: {name: Automatyczna diagnoza, description: Pełny traceroute z oceną hopów przy pogorszeniu (cooldown 120 s).}
+  gateway: {name: Brama LAN, description: Adres routera w Twojej sieci.}
+  wan1_modem: {name: Modem WAN1 (światłowód), description: Adres modemu / ONT widoczny jako hop w traceroute.}
+  wan2_modem: {name: Modem WAN2 (LTE), description: Adres modemu LTE widoczny jako hop w traceroute.}
+  target_internet: {name: Cel „internet”, description: Adres bez przypiętej trasy - idzie aktywnym łączem.}
+  target_wan1: {name: Sonda WAN1, description: Adres przypięty na routerze trasą /32 przez WAN1.}
+  target_wan2: {name: Sonda WAN2, description: Adres przypięty na routerze trasą /32 przez WAN2.}
+  device_name: {name: Nazwa urządzenia}
+  base_topic: {name: Główny temat MQTT}
+  log_level: {name: Poziom logów}
+  mqtt_override: {name: Ręczny broker MQTT, description: Tylko bez dodatku Mosquitto broker.}

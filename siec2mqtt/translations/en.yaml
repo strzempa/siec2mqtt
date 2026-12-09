@@ -1,0 +1,15 @@
+configuration:
+  interval: {name: Ping interval (s), description: How often all targets are pinged.}
+  windows_every: {name: Window summary every (s), description: How often the 10 min / 1 h statistics are published.}
+  route_every: {name: Active link check every (s), description: Short traceroute to detect which WAN carries traffic. 0 disables it.}
+  auto_diagnosis: {name: Automatic diagnosis, description: Full traceroute with hop rating when the connection degrades (cooldown 120 s).}
+  gateway: {name: LAN gateway, description: Router address in your LAN.}
+  wan1_modem: {name: WAN1 modem (fiber), description: Address of the fiber modem / ONT seen as a traceroute hop.}
+  wan2_modem: {name: WAN2 modem (LTE), description: Address of the LTE modem seen as a traceroute hop.}
+  target_internet: {name: Internet target, description: Address with no pinned route - follows the active link.}
+  target_wan1: {name: WAN1 probe, description: Address pinned on the router with a /32 route via WAN1.}
+  target_wan2: {name: WAN2 probe, description: Address pinned on the router with a /32 route via WAN2.}
+  device_name: {name: Device name}
+  base_topic: {name: MQTT base topic}
+  log_level: {name: Log level}
+  mqtt_override: {name: Manual MQTT broker, description: Use only without the Mosquitto broker add-on.}

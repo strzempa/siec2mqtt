@@ -1,0 +1,57 @@
+name: Monitor sieci to MQTT
+version: "1.1.0"
+slug: siec2mqtt
+url: https://github.com/strzempa/siec2mqtt
+description: Live dual-WAN (fiber + LTE) network monitor for Home Assistant over MQTT - gateway / internet / per-link ping, link quality, active link, traceroute diagnosis. No router login.
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: services
+boot: auto
+# Sieć hosta: ping i traceroute mają iść z adresu hosta HA w LAN, jak z Maca,
+# a nie z mostka Dockera -- inaczej pierwszy hop to Docker, nie router.
+host_network: true
+# Supervisor poda adres i login brokera Mosquitto (dodatek "Mosquitto broker").
+services:
+  - mqtt:need
+options:
+  interval: 15
+  windows_every: 60
+  route_every: 60
+  auto_diagnosis: true
+  gateway: 192.168.1.1
+  wan1_modem: 192.168.100.1
+  wan2_modem: 192.168.0.1
+  target_internet: 1.1.1.1
+  target_wan1: 8.8.8.8
+  target_wan2: 8.8.4.4
+  device_name: Monitor sieci
+  base_topic: siec
+  log_level: info
+  mqtt_override:
+    enabled: false
+    host: core-mosquitto
+    port: 1883
+    user: ""
+    password: ""
+schema:
+  interval: int(5,300)
+  windows_every: int(15,600)
+  route_every: int(0,3600)
+  auto_diagnosis: bool
+  gateway: str
+  wan1_modem: str
+  wan2_modem: str
+  target_internet: str
+  target_wan1: str
+  target_wan2: str
+  device_name: str
+  base_topic: str
+  log_level: list(debug|info|warning|error)
+  mqtt_override:
+    enabled: bool
+    host: str
+    port: port
+    user: str?
+    password: password?
